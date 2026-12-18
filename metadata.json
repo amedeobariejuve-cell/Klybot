@@ -1,0 +1,6 @@
+{
+  "name": "AI WebStudio - AI Website & UI Generator",
+  "description": "Generate modern, responsive websites and UI interfaces instantly with Gemini AI and Tailwind CSS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
