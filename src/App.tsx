@@ -326,10 +326,14 @@ export default function App() {
       setMobileTab('preview');
     } catch (error: any) {
       console.error(error);
+      const isBusyServer =
+        error?.message && error.message.includes('I server AI sono momentaneamente molto occupati');
       const errorMsg: ChatMessage = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
-        text: `Errore: ${error.message || 'Impossibile completare la richiesta. Riprova.'}`,
+        text: isBusyServer
+          ? error.message
+          : `Errore: ${error.message || 'Impossibile completare la richiesta. Riprova.'}`,
         timestamp: new Date(),
       };
       setMessages((prev) => [...prev, errorMsg]);
