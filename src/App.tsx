@@ -12,6 +12,7 @@ import { PublishModal } from './components/PublishModal';
 import { Footer } from './components/Footer';
 import { Eye, Code2, MessageSquare, Loader2 } from 'lucide-react';
 import { supabase } from './lib/supabase';
+import { generateWebsiteClient } from './lib/gemini';
 
 const DEFAULT_DEMO_HTML = `<!doctype html>
 <html lang="it" class="dark">
@@ -285,6 +286,20 @@ export default function App() {
     setIsLoading(true);
 
     try {
+      const conversationHistory = messages.map((m) => ({
+        role: m.role,
+        text: m.text,
+        html: m.html,
+      }));
+
+      // Call Gemini SDK directly client-side
+      const generatedHtml = await generateWebsiteClient(prompt, conversationHistory, image);
+
+      if (!generatedHtml) {
+        throw new Error('Nessun codice HTML generato da Gemini.');
+      }
+
+      // Deduct 1 credit ONLY after successful generation
       const newCredits = Math.max(0, credits - 1);
       setCredits(newCredits);
 
@@ -296,29 +311,6 @@ export default function App() {
           .eq('id', userId);
       }
 
-      const conversationHistory = messages.map((m) => ({
-        role: m.role,
-        text: m.text,
-        html: m.html,
-      }));
-
-      const res = await fetch('/api/generate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          prompt,
-          conversationHistory,
-          image,
-        }),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok) {
-        throw new Error(data.error || 'Errore durante la generazione del sito');
-      }
-
-      const generatedHtml = data.html;
       setCurrentHtml(generatedHtml);
 
       const assistantMsg: ChatMessage = {
