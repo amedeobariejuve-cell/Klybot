@@ -46,7 +46,6 @@ CRITICAL REQUIREMENTS FOR INTERACTIVITY & FUNCTIONALITY:
     let inputPayload: any = [];
 
     if (image) {
-      // image is expected to be { data: base64String, mime_type: string }
       inputPayload.push({
         type: 'image',
         mime_type: image.mime_type || 'image/png',
@@ -54,7 +53,6 @@ CRITICAL REQUIREMENTS FOR INTERACTIVITY & FUNCTIONALITY:
       });
     }
 
-    // Add prior context if any
     if (conversationHistory && conversationHistory.length > 0) {
       for (const turn of conversationHistory) {
         if (turn.role === 'user') {
@@ -82,7 +80,6 @@ CRITICAL REQUIREMENTS FOR INTERACTIVITY & FUNCTIONALITY:
 
     let rawHtml = interaction.output_text?.trim() || '';
 
-    // Clean up markdown code blocks if the model accidentally included them
     if (rawHtml.startsWith('```html')) {
       rawHtml = rawHtml.replace(/^```html\n?/i, '').replace(/\n?```$/i, '');
     } else if (rawHtml.startsWith('```')) {
@@ -96,7 +93,8 @@ CRITICAL REQUIREMENTS FOR INTERACTIVITY & FUNCTIONALITY:
   }
 });
 
-async function startServer() {
+// Setup static serving or vite middleware
+async function setupServer() {
   if (process.env.NODE_ENV !== 'production') {
     const vite = await createViteServer({
       server: { middlewareMode: true, hmr: false },
@@ -110,10 +108,10 @@ async function startServer() {
       res.sendFile(path.resolve(distPath, 'index.html'));
     });
   }
-
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`Server running on http://localhost:${PORT}`);
-  });
 }
 
-startServer();
+// Start listening immediately so Cloud Run health check succeeds instantly
+app.listen(PORT, '0.0.0.0', () => {
+  console.log(`Server running on http://localhost:${PORT}`);
+  setupServer().catch(err => console.error('Error setting up server middleware:', err));
+});

@@ -32,7 +32,7 @@ export const Navbar: React.FC<NavbarProps> = ({
         </div>
         <div className="min-w-0">
           <h1 className="text-xs sm:text-base font-bold text-white tracking-tight flex items-center gap-1 truncate">
-            AI WebStudio <span className="hidden md:inline text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-mono">v2.5</span>
+            Klybot <span className="hidden md:inline text-[10px] bg-indigo-500/20 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded-full font-mono">v2.5</span>
           </h1>
           <p className="text-[11px] text-slate-400 hidden sm:block">Generatore AI di Siti & UI</p>
         </div>

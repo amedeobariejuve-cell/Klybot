@@ -10,7 +10,7 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenContact,
 }) => {
   return (
-    <footer className="h-10 bg-slate-950 border-t border-slate-900 px-4 sm:px-6 flex items-center justify-between text-[11px] text-slate-400 shrink-0 select-none z-30">
+    <footer className="hidden md:flex h-10 bg-slate-950 border-t border-slate-900 px-4 sm:px-6 items-center justify-between text-[11px] text-slate-400 shrink-0 select-none z-30">
       <div>
         © 2026 Klybot - Tutti i diritti riservati
       </div>

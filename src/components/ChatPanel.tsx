@@ -221,6 +221,11 @@ export const ChatPanel: React.FC<ChatPanelProps> = ({
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onFocus={() => {
+              setTimeout(() => {
+                textInputRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              }, 300);
+            }}
             placeholder="Scrivi una modifica o un nuovo prompt..."
             disabled={isLoading}
             className="w-full bg-slate-950 border border-slate-800 rounded-xl pl-11 pr-12 py-3 text-xs sm:text-sm text-white focus:outline-none focus:border-indigo-500 transition placeholder:text-slate-500 disabled:opacity-50"
