@@ -1,6 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 
-const apiKey = import.meta.env.VITE_GEMINI_API_KEY || (window as any).GEMINI_API_KEY || '';
+const apiKey = process.env.GEMINI_API_KEY || import.meta.env.VITE_GEMINI_API_KEY || (window as any).GEMINI_API_KEY || '';
 
 const ai = new GoogleGenAI({
   apiKey: apiKey,
@@ -23,52 +23,42 @@ export async function generateWebsiteClient(
 ) {
   if (!apiKey) {
     throw new Error(
-      "VITE_GEMINI_API_KEY non configurata. Configura la chiave API nelle variabili d'ambiente di Vercel."
+      "GEMINI_API_KEY non configurata. Configura la chiave API nelle variabili d'ambiente di Vercel."
     );
   }
 
-  let inputPayload: any = [];
+  let contents: any = [];
 
   if (image) {
-    inputPayload.push({
-      type: 'image',
-      mime_type: image.mime_type || 'image/png',
-      data: image.data,
+    contents.push({
+      inlineData: {
+        mimeType: image.mime_type || 'image/png',
+        data: image.data,
+      },
     });
   }
 
   if (conversationHistory && conversationHistory.length > 0) {
     for (const turn of conversationHistory) {
       if (turn.role === 'user') {
-        inputPayload.push({
-          type: 'user_input',
-          content: [{ type: 'text', text: turn.text }],
-        });
+        contents.push({ role: 'user', parts: [{ text: turn.text }] });
       } else if (turn.role === 'assistant' && turn.html) {
-        inputPayload.push({
-          type: 'model_output',
-          content: [{ type: 'text', text: turn.html }],
-        });
+        contents.push({ role: 'model', parts: [{ text: turn.html }] });
       }
     }
   }
 
-  inputPayload.push({
-    type: 'text',
-    text: prompt,
-  });
+  contents.push({ role: 'user', parts: [{ text: prompt }] });
 
-  const interaction = await ai.interactions.create({
-    model: 'gemini-helium',
-    input: inputPayload,
-    system_instruction: systemInstruction,
-    generation_config: {
-      thinking_level: 'low',
+  const response = await ai.models.generateContent({
+    model: 'gemini-3.5-flash-lite',
+    contents: contents,
+    config: {
+      systemInstruction: systemInstruction,
     },
-    store: false,
   });
 
-  let rawHtml = interaction.output_text?.trim() || '';
+  let rawHtml = response.text?.trim() || '';
 
   if (rawHtml.startsWith('```html')) {
     rawHtml = rawHtml.replace(/^```html\n?/i, '').replace(/\n?```$/i, '');
