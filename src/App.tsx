@@ -10,6 +10,8 @@ import { LegalModal } from './components/LegalModal';
 import { ContactModal } from './components/ContactModal';
 import { PublishModal } from './components/PublishModal';
 import { Footer } from './components/Footer';
+import { PromoVideoStudio } from './components/PromoVideoStudio';
+
 import { Eye, Code2, MessageSquare, Loader2 } from 'lucide-react';
 import { supabase } from './lib/supabase';
 import { generateWebsiteClient } from './lib/gemini';
@@ -133,6 +135,8 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState<boolean>(false);
   const [isContactOpen, setIsContactOpen] = useState<boolean>(false);
   const [isPublishOpen, setIsPublishOpen] = useState<boolean>(false);
+  const [isVideoStudioOpen, setIsVideoStudioOpen] = useState(false);
+
   const [legalType, setLegalType] = useState<'terms' | 'privacy' | null>(null);
 
   // Save currentHtml to localStorage whenever it changes
@@ -399,6 +403,8 @@ export default function App() {
         onOpenUpgrade={() => setIsUpgradeOpen(true)}
         onOpenAuth={() => setIsAuthOpen(true)}
         onExportCode={handleExportCode}
+        onOpenVideoStudio={() => setIsVideoStudioOpen(true)}
+
         user={user}
         hasCode={!!currentHtml}
       />
@@ -541,6 +547,10 @@ export default function App() {
         htmlCode={currentHtml}
         userId={userId || undefined}
       />
-    </div>
+      <PromoVideoStudio
+  isOpen={isVideoStudioOpen}
+  onClose={() => setIsVideoStudioOpen(false)}
+/>
+          </div>
   );
 }
