@@ -19,8 +19,8 @@ const ai = new GoogleGenAI({
   httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
 });
 
-const PRIMARY_MODEL = 'gemini-3.8-flash';
-const FALLBACK_MODEL = 'gemini-2.5-flash';
+const PRIMARY_MODEL = 'gemini-3.5-flash-lite';
+const FALLBACK_MODEL = 'gemini-3.8-flash';
 const BUSY_SERVERS_MESSAGE =
   'I server AI sono momentaneamente molto occupati, riprova tra qualche secondo (nessun credito è stato scalato)';
 
@@ -134,7 +134,7 @@ CRITICAL REQUIREMENTS FOR INTERACTIVITY & FUNCTIONALITY:
 
     let rawHtml = '';
 
-    // Primary attempt: gemini-3.8-flash
+    // Primary attempt: gemini-3.5-flash-lite
     try {
       console.log(`[Gemini] Attempting primary model: ${PRIMARY_MODEL}`);
       rawHtml = await callGemini(PRIMARY_MODEL, contents, systemInstruction);
@@ -177,6 +177,92 @@ CRITICAL REQUIREMENTS FOR INTERACTIVITY & FUNCTIONALITY:
       return res.status(503).json({ error: BUSY_SERVERS_MESSAGE });
     }
     return res.status(500).json({ error: error?.message || 'Failed to generate website' });
+  }
+});
+
+const mediaBetaAi = new GoogleGenAI({
+  apiKey: process.env.GEMINI_API_KEY || '',
+  apiVersion: 'v1beta',
+  httpOptions: { timeout: 300_000, headers: { 'User-Agent': 'aistudio-build' } },
+});
+
+app.post('/api/animate-video', async (req, res) => {
+  try {
+    const { image, prompt } = req.body;
+
+    if (!image || !image.data) {
+      return res.status(400).json({ error: 'È richiesta un\'immagine di riferimento o uno screenshot.' });
+    }
+
+    if (!process.env.GEMINI_API_KEY) {
+      return res.status(500).json({ error: 'GEMINI_API_KEY non configurata.' });
+    }
+
+    const videoPrompt =
+      prompt ||
+      'Anima questa interfaccia web con uno zoom fluido iniziale, scorrimento verticale dei contenuti e interazione interattiva sui pulsanti';
+
+    const base64Data = image.data.includes(';base64,')
+      ? image.data.split(';base64,')[1]
+      : image.data;
+
+    console.log('[Omni Flash Video] Generating 8s 720p 9:16 video with gemini-omni-1.2-flash...');
+
+    const interaction = await mediaBetaAi.interactions.create(
+      {
+        model: 'gemini-omni-1.2-flash',
+        input: [
+          {
+            type: 'image',
+            mime_type: image.mime_type || 'image/png',
+            data: base64Data,
+          },
+          {
+            type: 'text',
+            text: videoPrompt,
+          },
+        ],
+        store: false,
+        stream: false,
+        response_format: {
+          type: 'video',
+          aspect_ratio: '9:16',
+          duration: '8s',
+          resolution: '720p',
+        },
+      },
+      { timeout: 300_000 }
+    );
+
+    const videoPart = interaction.output_video;
+    let videoBuffer: Buffer;
+
+    if (videoPart?.data) {
+      videoBuffer = Buffer.from(videoPart.data, 'base64');
+    } else if (videoPart?.uri) {
+      const parsedUri = new URL(videoPart.uri);
+      if (
+        parsedUri.protocol !== 'https:' ||
+        parsedUri.hostname !== 'generativelanguage.googleapis.com'
+      ) {
+        throw new Error(`Unexpected video output host: ${parsedUri.origin}`);
+      }
+      const upstream = await fetch(parsedUri, {
+        headers: { 'x-goog-api-key': process.env.GEMINI_API_KEY ?? '' },
+      });
+      if (!upstream.ok) {
+        throw new Error(`Video download failed: HTTP ${upstream.status}`);
+      }
+      videoBuffer = Buffer.from(await upstream.arrayBuffer());
+    } else {
+      throw new Error(`Nessun video restituito da Gemini Omni Flash (stato: ${interaction.status ?? 'unknown'})`);
+    }
+
+    const videoBase64 = videoBuffer.toString('base64');
+    return res.json({ videoUrl: `data:video/mp4;base64,${videoBase64}` });
+  } catch (error: any) {
+    console.error('Omni Flash Video Generation Error:', error);
+    return res.status(500).json({ error: error?.message || 'Errore durante l\'animazione video dello screenshot' });
   }
 });
 
